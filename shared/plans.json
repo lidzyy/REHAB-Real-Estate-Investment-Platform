@@ -1,0 +1,40 @@
+{
+  "plans": [
+    {
+      "id": "starter",
+      "name": "Starter",
+      "features": [
+        "Ferramentas base",
+        "IMT (PT) por escalões",
+        "Suporte por email"
+      ],
+      "pricing": {
+        "monthly": { "amount": 49.0, "currency": "EUR" },
+        "annual": { "amount": 490.0, "currency": "EUR" }
+      }
+    },
+    {
+      "id": "pro",
+      "name": "Pro",
+      "features": [
+        "Tudo no Starter",
+        "Modelos avançados AI/ML",
+        "Suporte prioritário"
+      ],
+      "pricing": {
+        "monthly": { "amount": 99.0, "currency": "EUR" },
+        "annual": { "amount": 990.0, "currency": "EUR" }
+      }
+    },
+    {
+      "id": "agencias",
+      "name": "Agências",
+      "features": [
+        "Brevemente",
+        "Onboarding dedicado",
+        "Integrações & SLAs"
+      ],
+      "pricing": null
+    }
+  ]
+}

@@ -1,0 +1,246 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider = "prisma-client-js"
+  output   = "../generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// Enums
+enum PlanId {
+  starter
+  pro
+  agencias
+}
+
+enum Billing {
+  monthly
+  yearly
+}
+
+enum SubscriptionStatus {
+  active
+  cancel_pending
+  cancelled
+}
+
+enum ContractorStatus {
+  active
+  inactive
+  blocked
+}
+
+enum BudgetStatus {
+  proposed
+  approved
+  paid
+}
+
+enum RiskLevel {
+  low
+  medium
+  high
+}
+
+enum ProjectStatus {
+  planning
+  in_progress
+  completed
+  on_hold
+}
+
+enum TaskStatus {
+  pending
+  in_progress
+  completed
+  delayed
+}
+
+// User model (matches existing JSON structure)
+model User {
+  id        String   @id @default(cuid())
+  email     String   @unique
+  passwordHash String
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  // Profile
+  profile Json? // Stores { name, bio, birthDate, avatarUrl }
+
+  // Subscription
+  subscription Json? // Stores { planId, billing, amount, currency, startedAt, cancelAt, status }
+
+  // Verification
+  verification Json? // Stores { tokenHash, requestedAt, expiresAt, verifiedAt }
+
+  // Password reset
+  passwordReset Json? // Stores { tokenHash, requestedAt, expiresAt }
+
+  // Relations
+  projects    Project[]
+  contractors Contractor[]
+  budgets     Budget[]
+  tasks       Task[]
+  payments    Payment[]
+
+  @@index([email])
+  @@map("users")
+}
+
+// Project model (obras)
+model Project {
+  id          String        @id @default(cuid())
+  userId      String
+  name        String
+  description String        @db.Text
+  startDate   DateTime
+  endDate     DateTime
+  totalBudget Decimal       @db.Decimal(12, 2)
+  progress    Int           @default(0) // 0-100
+  risk        RiskLevel     @default(low)
+  status      ProjectStatus @default(planning)
+  createdAt   DateTime      @default(now())
+  updatedAt   DateTime      @updatedAt
+
+  // Relations
+  user     User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  budgets  Budget[]
+  tasks    Task[]
+  payments Payment[]
+
+  @@index([userId])
+  @@index([status])
+  @@map("projects")
+}
+
+// Contractor model (empreiteiros/fornecedores)
+model Contractor {
+  id          String            @id @default(cuid())
+  userId      String
+  name        String
+  nif         String
+  email       String
+  phone       String
+  specialties String[] // Array of specialties
+  license     String // Alvará
+  insurance   String // Seguro
+  rating      Decimal           @default(0) @db.Decimal(2, 1) // 0-5
+  status      ContractorStatus  @default(active)
+  documents   String[] // Array of document URLs
+  createdAt   DateTime          @default(now())
+  updatedAt   DateTime          @updatedAt
+
+  // Relations
+  user     User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  budgets  Budget[]
+  tasks    Task[]
+  payments Payment[]
+
+  @@index([userId])
+  @@index([status])
+  @@map("contractors")
+}
+
+// Budget model (orçamentos)
+model Budget {
+  id           String       @id @default(cuid())
+  userId       String
+  projectId    String
+  contractorId String
+  status       BudgetStatus @default(proposed)
+  createdAt    DateTime     @default(now())
+  updatedAt    DateTime     @updatedAt
+  approvedAt   DateTime?
+  paidAt       DateTime?
+
+  // Relations
+  user       User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  project    Project      @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  contractor Contractor   @relation(fields: [contractorId], references: [id], onDelete: Cascade)
+  items      BudgetItem[]
+  payments   Payment[]
+
+  @@index([userId])
+  @@index([projectId])
+  @@index([contractorId])
+  @@index([status])
+  @@map("budgets")
+}
+
+// BudgetItem model (itens do orçamento)
+model BudgetItem {
+  id          String  @id @default(cuid())
+  budgetId    String
+  description String
+  quantity    Decimal @db.Decimal(10, 2)
+  unit        String
+  unitPrice   Decimal @db.Decimal(10, 2)
+  iva         Int     @default(23) // Percentage
+
+  // Relations
+  budget Budget @relation(fields: [budgetId], references: [id], onDelete: Cascade)
+
+  @@index([budgetId])
+  @@map("budget_items")
+}
+
+// Task model (tarefas)
+model Task {
+  id            String     @id @default(cuid())
+  userId        String
+  projectId     String
+  title         String
+  description   String     @db.Text
+  responsibleId String // Contractor ID
+  startDate     DateTime
+  endDate       DateTime
+  estimatedCost Decimal    @db.Decimal(10, 2)
+  progress      Int        @default(0) // 0-100
+  status        TaskStatus @default(pending)
+  createdAt     DateTime   @default(now())
+  updatedAt     DateTime   @updatedAt
+
+  // Relations
+  user        User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+  project     Project    @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  responsible Contractor @relation(fields: [responsibleId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([projectId])
+  @@index([responsibleId])
+  @@index([status])
+  @@map("tasks")
+}
+
+// Payment model (pagamentos)
+model Payment {
+  id           String   @id @default(cuid())
+  userId       String
+  projectId    String
+  contractorId String
+  budgetId     String
+  milestone    String
+  percentage   Int // 0-100
+  amount       Decimal  @db.Decimal(10, 2)
+  date         DateTime
+  notes        String   @default("") @db.Text
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  // Relations
+  user       User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+  project    Project    @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  contractor Contractor @relation(fields: [contractorId], references: [id], onDelete: Cascade)
+  budget     Budget     @relation(fields: [budgetId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([projectId])
+  @@index([contractorId])
+  @@index([budgetId])
+  @@map("payments")
+}

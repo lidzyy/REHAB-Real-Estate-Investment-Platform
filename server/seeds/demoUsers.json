@@ -1,0 +1,22 @@
+{
+  "users": [
+    {
+      "email": "luis@gmail.com",
+      "password": "rehab2024",
+      "planId": "starter",
+      "billing": "monthly"
+    },
+    {
+      "email": "daniel@gmail.com",
+      "password": "rehab2024",
+      "planId": "pro",
+      "billing": "monthly"
+    },
+    {
+      "email": "joao@gmail.com",
+      "password": "rehab2024",
+      "planId": "starter",
+      "billing": "annual"
+    }
+  ]
+}
